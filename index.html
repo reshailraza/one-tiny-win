@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Tiny Win — Focus Timer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #f87171;
+      --success: #34d399;
+      --border: #334155;
+      --ring-bg: #334155;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --danger: #dc2626;
+      --success: #059669;
+      --border: #e2e8f0;
+      --ring-bg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .badge {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .icon-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.7rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+    }
+    .presets {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+    .presets button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .presets button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .ring-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 1.25rem;
+    }
+    svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--ring-bg); stroke-width: 10; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.3s linear;
+    }
+    .time-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #display {
+      font-size: 3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    #mode-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 0.65rem;
+      padding: 0.7rem 1.4rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .tasks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .tasks-header h2 { font-size: 1rem; margin: 0; }
+    .task-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+    .task-form input {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+    }
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.65rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+    .task-item span {
+      flex: 1;
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+    .task-item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0 0.25rem;
+    }
+    .del-btn:hover { color: var(--danger); }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0.5rem 0 0;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>One Tiny Win</h1>
+        <div class="badge" id="stats">0 sessions completed today</div>
+      </div>
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">Light mode</button>
+    </header>
+
+    <section class="card">
+      <div class="presets">
+        <button data-min="5" data-label="5-Min Win">5m Win</button>
+        <button data-min="25" data-label="Deep Focus" class="active">25m Focus</button>
+        <button data-min="15" data-label="Short Block">15m Sprint</button>
+        <button data-min="5" data-label="Break" data-break="1">Break</button>
+      </div>
+
+      <div class="ring-wrap">
+        <svg width="220" height="220" viewBox="0 0 220 220">
+          <circle class="ring-bg" cx="110" cy="110" r="98"></circle>
+          <circle class="ring-fg" id="ring" cx="110" cy="110" r="98"></circle>
+        </svg>
+        <div class="time-label">
+          <div id="display">25:00</div>
+          <div id="mode-text">Deep Focus</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="startBtn">Start</button>
+        <button class="btn btn-secondary" id="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tasks-header">
+        <h2>Tiny Win Queue</h2>
+        <button class="icon-btn" id="clearDoneBtn">Clear done</button>
+      </div>
+      <form class="task-form" id="taskForm">
+        <input type="text" id="taskInput" placeholder="e.g., Rename 20 project files..." maxlength="80" />
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+      <ul class="task-list" id="taskList"></ul>
+      <p class="empty" id="emptyMsg">Add one tiny task you can finish in a single timer.</p>
+    </section>
+
+    <footer>Zero dependencies · Runs offline · Saved locally in your browser</footer>
+  </main>
+
+  <script>
+    const CIRC = 2 * Math.PI * 98;
+    const ring = document.getElementById("ring");
+    const display = document.getElementById("display");
+    const modeText = document.getElementById("mode-text");
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statsEl = document.getElementById("stats");
+    const themeBtn = document.getElementById("themeBtn");
+
+    ring.style.strokeDasharray = CIRC;
+
+    let totalSeconds = 25 * 60;
+    let remaining = totalSeconds;
+    let timerId = null;
+    let isBreak = false;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let sessionData = JSON.parse(localStorage.getItem("otw_sessions") || "{}");
+    if (sessionData.date !== todayKey) sessionData = { date: todayKey, count: 0 };
+
+    let tasks = JSON.parse(localStorage.getItem("otw_tasks") || "[]");
+
+    function updateStats() {
+      const n = sessionData.count;
+      statsEl.textContent = `${n} session${n === 1 ? "" : "s"} completed today`;
+    }
+
+    function renderTimer() {
+      const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+      const s = String(remaining % 60).padStart(2, "0");
+      display.textContent = `${m}:${s}`;
+      const progress = totalSeconds > 0 ? (totalSeconds - remaining) / totalSeconds : 0;
+      ring.style.strokeDashoffset = CIRC * progress;
+      document.title = timerId ? `${m}:${s} — One Tiny Win` : "One Tiny Win — Focus Timer";
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 660;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+      } catch (_) {}
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      startBtn.textContent = "Start";
+      renderTimer();
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (timerId) {
+        stopTimer();
+        return;
+      }
+      startBtn.textContent = "Pause";
+      timerId = setInterval(() => {
+        if (remaining > 0) {
+          remaining -= 1;
+          renderTimer();
+        } else {
+          stopTimer();
+          beep();
+          if (!isBreak) {
+            sessionData.count += 1;
+            localStorage.setItem("otw_sessions", JSON.stringify(sessionData));
+            updateStats();
+          }
+          remaining = totalSeconds;
+          renderTimer();
+        }
+      }, 1000);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stopTimer();
+      remaining = totalSeconds;
+      renderTimer();
+    });
+
+    document.querySelectorAll(".presets button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".presets button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        stopTimer();
+        totalSeconds = Number(btn.dataset.min) * 60;
+        remaining = totalSeconds;
+        modeText.textContent = btn.dataset.label;
+        isBreak = Boolean(btn.dataset.break);
+        renderTimer();
+      });
+    });
+
+    const taskForm = document.getElementById("taskForm");
+    const taskInput = document.getElementById("taskInput");
+    const taskList = document.getElementById("taskList");
+    const emptyMsg = document.getElementById("emptyMsg");
+
+    function saveAndRenderTasks() {
+      localStorage.setItem("otw_tasks", JSON.stringify(tasks));
+      taskList.innerHTML = "";
+      emptyMsg.style.display = tasks.length ? "none" : "block";
+      tasks.forEach((task, idx) => {
+        const li = document.createElement("li");
+        li.className = "task-item" + (task.done ? " done" : "");
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = task.done;
+        cb.addEventListener("change", () => {
+          tasks[idx].done = cb.checked;
+          saveAndRenderTasks();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = task.text;
+
+        const del = document.createElement("button");
+        del.className = "del-btn";
+        del.textContent = "×";
+        del.setAttribute("aria-label", "Delete task");
+        del.addEventListener("click", () => {
+          tasks.splice(idx, 1);
+          saveAndRenderTasks();
+        });
+
+        li.append(cb, span, del);
+        taskList.appendChild(li);
+      });
+    }
+
+    taskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = taskInput.value.trim();
+      if (!text) return;
+      tasks.push({ text, done: false });
+      taskInput.value = "";
+      saveAndRenderTasks();
+    });
+
+    document.getElementById("clearDoneBtn").addEventListener("click", () => {
+      tasks = tasks.filter((t) => !t.done);
+      saveAndRenderTasks();
+    });
+
+    const savedTheme = localStorage.getItem("otw_theme") || "dark";
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "dark" ? "Light mode" : "Dark mode";
+      localStorage.setItem("otw_theme", t);
+    }
+    applyTheme(savedTheme);
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    updateStats();
+    renderTimer();
+    saveAndRenderTasks();
+  </script>
+</body>
+</html>
